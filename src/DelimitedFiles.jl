@@ -860,7 +860,9 @@ julia> rm("delim_file.txt")
 """
 writedlm(io, a; opts...) = writedlm(io, a, '\t'; opts...)
 
-show(io::IO, ::MIME"text/csv", a) = writedlm(io, a, ',')
-show(io::IO, ::MIME"text/tab-separated-values", a) = writedlm(io, a, '\t')
+# only for vectors and matrices, although `writedlm` accepts every iterable: methods for
+# `Any` would make `showable` return true for every object
+show(io::IO, ::MIME"text/csv", a::AbstractVecOrMat) = writedlm(io, a, ',')
+show(io::IO, ::MIME"text/tab-separated-values", a::AbstractVecOrMat) = writedlm(io, a, '\t')
 
 end # module DelimitedFiles

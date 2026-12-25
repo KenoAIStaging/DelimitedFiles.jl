@@ -285,6 +285,28 @@ end
     end
 end
 
+# JuliaLang/julia#31037
+struct NotAnArray end
+struct ShowsEveryMIME end
+Base.show(io::IO, ::MIME, ::ShowsEveryMIME) = print(io, "own method")
+
+@testset "only vectors and matrices show as CSV and TSV" begin
+    for mime in ("text/csv", "text/tab-separated-values")
+        @test showable(mime, [1, 2])
+        @test showable(mime, [1 2; 3 4])
+        @test showable(mime, [(1, 2), (3, 4)])
+        # Before Julia 1.9, the system image contains a second copy of this package, and its
+        # methods accept every type.
+        if VERSION >= v"1.9"
+            @test !showable(mime, NotAnArray())
+            @test !showable(mime, zip(1:2, 3:4))
+            # other packages can define `show` for their types and any MIME type
+            @test showable(mime, ShowsEveryMIME())
+            @test sprint(show, mime, ShowsEveryMIME()) == "own method"
+        end
+    end
+end
+
 # Test that we can read a write protected file
 let fn = tempname()
     open(fn, "w") do f
