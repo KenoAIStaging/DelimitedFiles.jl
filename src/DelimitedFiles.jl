@@ -255,7 +255,7 @@ function readdlm_auto(input::AbstractString, dlm::AbstractChar, T::Type, eol::Ab
         end
         # TODO: It would be nicer to use String(a) without making a copy,
         # but because the mmap'ed array is not NUL-terminated this causes
-        # jl_try_substrtod to segfault below.
+        # jl_try_substrtod, which tryparse calls in Julia 1.13 and older, to segfault below.
         return readdlm_string(GC.@preserve(a, unsafe_string(pointer(a),length(a))), dlm, T, eol, auto, optsd)
     else
         return readdlm_string(read(input, String), dlm, T, eol, auto, optsd)
@@ -576,9 +576,8 @@ function colval(sbuff::String, startpos::Int, endpos::Int, cells::Array{Any,2}, 
         nb === nothing || (cells[row, col] = nb; return false)
 
         # check float64
-        hasvalue, valf64 = ccall(:jl_try_substrtod, Tuple{Bool, Float64},
-                                 (Ptr{UInt8}, Csize_t, Csize_t), sbuff, startpos-1, endpos-startpos+1)
-        hasvalue && (cells[row, col] = valf64; return false)
+        nf64 = tryparse_internal(Float64, sbuff, startpos, endpos, false)
+        nf64 === nothing || (cells[row, col] = nf64; return false)
     end
     cells[row, col] = SubString(sbuff, startpos, endpos)
     false

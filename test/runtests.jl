@@ -321,6 +321,20 @@ end
 # issue #11484: useful error message for invalid readdlm filepath arguments
 @test_throws ArgumentError readdlm(tempdir())
 
+# subnormal numbers are numbers, also when the processor treats them as zero;
+# older versions of Julia cannot parse them in that mode
+if VERSION >= v"1.14.0-alpha1"
+    let data = "a,1e-310,-5e-324", A
+        set_zero_subnormals(true)
+        try
+            A = readdlm(IOBuffer(data), ',')
+        finally
+            set_zero_subnormals(false)
+        end
+        @test isequal(A, Any["a" 1e-310 -5e-324])
+    end
+end
+
 # showing as text/csv
 let d = TextDisplay(PipeBuffer())
     show(d.io, "text/csv", [3 1 4])
